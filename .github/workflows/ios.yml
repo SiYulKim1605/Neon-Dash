@@ -12,39 +12,86 @@ jobs:
     runs-on: macos-15-intel
 
     steps:
-      - name: Download project
+      - name: Checkout project
         uses: actions/checkout@v4
 
-      - name: Install Java 25
+      - name: Install Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '25'
 
+      - name: Find Defold project
+        shell: bash
+        run: |
+          echo "Searching for game.project..."
+
+          find "$GITHUB_WORKSPACE" \
+            -name game.project \
+            -not -path '*/.git/*' \
+            -print
+
+          PROJECT_FILE=$(find "$GITHUB_WORKSPACE" \
+            -name game.project \
+            -not -path '*/.git/*' \
+            -print -quit)
+
+          if [ -z "$PROJECT_FILE" ]; then
+            echo "::error::game.project was not found"
+            find "$GITHUB_WORKSPACE" -maxdepth 5 -type d
+            exit 1
+          fi
+
+          PROJECT_DIR=$(dirname "$PROJECT_FILE")
+
+          echo "Project found: $PROJECT_FILE"
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+
       - name: Download Defold Bob
+        shell: bash
         run: |
-          BOB_SHA=$(curl -fsSL https://d.defold.com/stable/info.json | python3 -c "import json,sys; print(json.load(sys.stdin)['sha1'])")
-          curl -fL -o bob.jar "https://d.defold.com/archive/${BOB_SHA}/bob/bob.jar"
+          BOB_SHA=$(curl -fsSL https://d.defold.com/stable/info.json \
+            | python3 -c "import json,sys; print(json.load(sys.stdin)['sha1'])")
 
-      - name: Check project
-        working-directory: "Neon Dash/build/default"
-        run: |
-          echo "Checking Defold project..."
-          ls -la
-          test -f game.project
+          curl -fL \
+            -o "$GITHUB_WORKSPACE/bob.jar" \
+            "https://d.defold.com/archive/${BOB_SHA}/bob/bob.jar"
 
-      - name: Build iOS IPA
-        working-directory: "Neon Dash/build/default"
+          test -f "$GITHUB_WORKSPACE/bob.jar"
+
+      - name: Build iOS
+        shell: bash
         run: |
-          java -jar ../../../bob.jar \
+          cd "$PROJECT_DIR"
+
+          echo "Building from:"
+          pwd
+
+          java -jar "$GITHUB_WORKSPACE/bob.jar" \
             --platform arm64-ios \
             --variant release \
-            --bundle-output ../../../ios-build \
+            --bundle-output "$GITHUB_WORKSPACE/ios-build" \
             build bundle
 
-      - name: Upload iOS build
+      - name: Check build output
+        shell: bash
+        run: |
+          echo "Build output:"
+          find "$GITHUB_WORKSPACE/ios-build" -maxdepth 4 -type f -print
+
+          IPA=$(find "$GITHUB_WORKSPACE/ios-build" \
+            -name "*.ipa" -print -quit)
+
+          if [ -z "$IPA" ]; then
+            echo "::error::IPA file was not generated"
+            exit 1
+          fi
+
+          echo "IPA found: $IPA"
+
+      - name: Upload iOS IPA
         uses: actions/upload-artifact@v4
         with:
           name: Neon-Dash-iOS
-          path: ios-build/
+          path: ios-build/**/*.ipa
           if-no-files-found: error
