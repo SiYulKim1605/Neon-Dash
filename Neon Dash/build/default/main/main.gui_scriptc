@@ -1,0 +1,934 @@
+
+“n
+ùm
+
+
+
+
+
+
+local C = {
+	bg = vmath.vector4(0.055, 0.13, 0.27, 1),
+	bg2 = vmath.vector4(0.075, 0.19, 0.36, 1),
+
+	panel = vmath.vector4(0.10, 0.29, 0.49, 1),
+	panel_dark = vmath.vector4(0.045, 0.16, 0.31, 1),
+
+	cyan = vmath.vector4(0.05, 0.85, 0.95, 1),
+	blue = vmath.vector4(0.08, 0.43, 0.85, 1),
+	green = vmath.vector4(0.18, 0.78, 0.35, 1),
+	yellow = vmath.vector4(0.95, 0.75, 0.12, 1),
+	pink = vmath.vector4(0.92, 0.16, 0.35, 1),
+	purple = vmath.vector4(0.48, 0.25, 0.82, 1),
+
+	white = vmath.vector4(0.95, 0.98, 1, 1),
+	gray = vmath.vector4(0.62, 0.73, 0.85, 1),
+
+	ground = vmath.vector4(0.055, 0.14, 0.28, 1),
+	ground_line = vmath.vector4(0.05, 0.75, 0.9, 1)
+}
+
+
+
+
+
+local LEVELS = {
+	{
+		name = "STEREO START",
+		difficulty = "EASY",
+		length = 3500,
+		color = C.green
+	},
+	{
+		name = "NEON LIGHTS",
+		difficulty = "NORMAL",
+		length = 4500,
+		color = C.yellow
+	},
+	{
+		name = "DARK ENERGY",
+		difficulty = "HARD",
+		length = 5500,
+		color = C.pink
+	}
+}
+
+
+
+
+
+local function add_box(group, x, y, w, h, color)
+	local node = gui.new_box_node(
+		vmath.vector3(x, y, 0),
+		vmath.vector3(w, h, 0)
+	)
+
+	gui.set_color(node, color)
+	table.insert(group, node)
+
+	return node
+end
+
+local function add_text(group, x, y, value, scale, color)
+	local node = gui.new_text_node(
+		vmath.vector3(x, y, 0),
+		value
+	)
+
+	gui.set_scale(
+		node,
+		vmath.vector3(scale, scale, 1)
+	)
+
+	gui.set_color(node, color)
+	table.insert(group, node)
+
+	return node
+end
+
+local function add_button(group, x, y, w, h, label, color, scale)
+	local button = add_box(
+		group, x, y, w, h, color
+	)
+
+	add_text(
+		group, x, y, label, scale or 1, C.white
+	)
+
+	return button
+end
+
+local function show_group(group, enabled)
+	for _, node in ipairs(group) do
+		gui.set_enabled(node, enabled)
+	end
+end
+
+local function set_screen(self, screen)
+	self.screen = screen
+
+	show_group(self.menu_nodes, screen == "menu")
+	show_group(self.level_nodes, screen == "levels")
+	show_group(self.game_nodes, screen == "game")
+end
+
+
+
+
+
+local function create_menu(self)
+	self.menu_nodes = {}
+
+	add_text(
+		self.menu_nodes,
+		self.width / 2,
+		self.height * 0.73,
+		"NEON DASH",
+		2.2,
+		C.cyan
+	)
+
+	add_text(
+		self.menu_nodes,
+		self.width / 2,
+		self.height * 0.65,
+		"GEOMETRIC RHYTHM",
+		0.65,
+		C.gray
+	)
+
+	
+	local cube = add_box(
+		self.menu_nodes,
+		self.width / 2,
+		self.height * 0.47,
+		78, 78,
+		C.cyan
+	)
+
+	gui.set_euler(
+		cube,
+		vmath.vector3(0, 0, 10)
+	)
+
+	local cube_inner = add_box(
+		self.menu_nodes,
+		self.width / 2,
+		self.height * 0.47,
+		38, 38,
+		C.white
+	)
+
+	gui.set_euler(
+		cube_inner,
+		vmath.vector3(0, 0, 10)
+	)
+
+	self.play_button = add_button(
+		self.menu_nodes,
+		self.width / 2,
+		self.height * 0.27,
+		250, 68,
+		"PLAY",
+		C.green,
+		1.5
+	)
+
+	self.menu_settings_button = add_button(
+		self.menu_nodes,
+		self.width / 2,
+		self.height * 0.15,
+		160, 42,
+		"SETTINGS",
+		C.blue,
+		0.8
+	)
+
+	add_text(
+		self.menu_nodes,
+		self.width / 2,
+		25,
+		"NEON DASH",
+		0.55,
+		C.gray
+	)
+end
+
+
+
+
+
+local function create_levels(self)
+	self.level_nodes = {}
+
+	add_text(
+		self.level_nodes,
+		self.width / 2,
+		self.height * 0.85,
+		"SELECT LEVEL",
+		1.5,
+		C.white
+	)
+
+	
+	add_box(
+		self.level_nodes,
+		self.width / 2,
+		self.height * 0.51,
+		350, 245,
+		C.panel_dark
+	)
+
+	add_box(
+		self.level_nodes,
+		self.width / 2,
+		self.height * 0.51,
+		338, 233,
+		C.panel
+	)
+
+	
+	self.level_icon = add_box(
+		self.level_nodes,
+		self.width / 2,
+		self.height * 0.65,
+		65, 65,
+		C.green
+	)
+
+	self.level_icon_inner = add_box(
+		self.level_nodes,
+		self.width / 2,
+		self.height * 0.65,
+		30, 30,
+		C.white
+	)
+
+	self.level_name_text = add_text(
+		self.level_nodes,
+		self.width / 2,
+		self.height * 0.49,
+		"STEREO START",
+		0.95,
+		C.white
+	)
+
+	self.level_difficulty_text = add_text(
+		self.level_nodes,
+		self.width / 2,
+		self.height * 0.39,
+		"EASY",
+		0.85,
+		C.green
+	)
+
+	self.level_number_text = add_text(
+		self.level_nodes,
+		self.width / 2,
+		self.height * 0.30,
+		"LEVEL 1 / 3",
+		0.65,
+		C.gray
+	)
+
+	
+	self.level_left_button = add_button(
+		self.level_nodes,
+		self.width * 0.16,
+		self.height * 0.51,
+		60, 72,
+		"<",
+		C.blue,
+		1.4
+	)
+
+	self.level_right_button = add_button(
+		self.level_nodes,
+		self.width * 0.84,
+		self.height * 0.51,
+		60, 72,
+		">",
+		C.blue,
+		1.4
+	)
+
+	self.level_play_button = add_button(
+		self.level_nodes,
+		self.width / 2,
+		self.height * 0.13,
+		210, 55,
+		"PLAY",
+		C.green,
+		1.2
+	)
+
+	self.level_back_button = add_button(
+		self.level_nodes,
+		75,
+		40,
+		110, 38,
+		"BACK",
+		C.blue,
+		0.8
+	)
+end
+
+local function refresh_level_display(self)
+	local level = LEVELS[self.selected_level]
+
+	gui.set_text(
+		self.level_name_text,
+		level.name
+	)
+
+	gui.set_text(
+		self.level_difficulty_text,
+		level.difficulty
+	)
+
+	gui.set_text(
+		self.level_number_text,
+		"LEVEL " .. self.selected_level ..
+		" / " .. #LEVELS
+	)
+
+	gui.set_color(
+		self.level_difficulty_text,
+		level.color
+	)
+
+	gui.set_color(
+		self.level_icon,
+		level.color
+	)
+end
+
+
+
+
+
+local function create_spike(self, x)
+	
+	
+	local size = 48
+	local segments = 24
+	local strip_height = size / segments
+	local nodes = {}
+
+	for i = 1, segments do
+		local t = (i - 0.5) / segments
+		local strip_width = size * (1 - t)
+
+		local node = gui.new_box_node(
+			vmath.vector3(
+				x,
+				self.ground_y + (i - 0.5) * strip_height,
+				0
+			),
+			vmath.vector3(strip_width, strip_height + 0.6, 0)
+		)
+
+		gui.set_color(node, C.pink)
+		table.insert(nodes, node)
+	end
+
+	table.insert(self.obstacles, {
+		nodes = nodes,
+		x = x,
+		size = size,
+		type = "spike"
+	})
+end
+
+local function clear_obstacles(self)
+	for _, obstacle in ipairs(self.obstacles) do
+		for _, node in ipairs(obstacle.nodes) do
+			gui.delete_node(node)
+		end
+	end
+
+	self.obstacles = {}
+end
+
+
+
+
+
+local function start_game(self)
+	clear_obstacles(self)
+
+	self.distance = 0
+	self.score = 0
+
+	self.player_y = self.ground_y + 23
+	self.velocity_y = 0
+	self.rotation = 0
+
+	self.grounded = true
+	self.game_over = false
+	self.completed = false
+
+	self.spawn_timer = 1.35
+	self.attempt = 1
+
+	gui.set_text(self.message, "")
+	gui.set_text(self.restart_hint, "")
+	gui.set_text(self.score_text, "0")
+	gui.set_text(self.percent_text, "0%")
+	gui.set_text(self.attempt_text, "ATTEMPT 1")
+
+	local pos = vmath.vector3(
+		self.player_x,
+		self.player_y,
+		0
+	)
+
+	gui.set_position(self.player, pos)
+	gui.set_position(self.player_inner, pos)
+
+	gui.set_euler(
+		self.player,
+		vmath.vector3(0, 0, 0)
+	)
+
+	gui.set_euler(
+		self.player_inner,
+		vmath.vector3(0, 0, 0)
+	)
+
+	gui.set_size(
+		self.progress_fill,
+		vmath.vector3(1, 7, 0)
+	)
+
+	gui.set_position(
+		self.progress_fill,
+		vmath.vector3(
+			self.progress_left + 0.5,
+			self.progress_y,
+			0
+		)
+	)
+
+	gui.set_text(
+		self.level_title,
+		LEVELS[self.selected_level].name
+	)
+
+	set_screen(self, "game")
+end
+
+local function jump(self)
+	if self.game_over then
+		start_game(self)
+		return
+	end
+
+	if self.grounded then
+		self.velocity_y = 790
+		self.grounded = false
+	end
+end
+
+
+
+
+
+local function update_progress(self)
+	local level_length =
+		LEVELS[self.selected_level].length
+
+	local progress = math.min(
+		self.distance / level_length,
+		1
+	)
+
+	local fill_width = math.max(
+		1,
+		self.progress_width * progress
+	)
+
+	gui.set_size(
+		self.progress_fill,
+		vmath.vector3(fill_width, 7, 0)
+	)
+
+	gui.set_position(
+		self.progress_fill,
+		vmath.vector3(
+			self.progress_left + fill_width / 2,
+			self.progress_y,
+			0
+		)
+	)
+
+	gui.set_text(
+		self.percent_text,
+		tostring(math.floor(progress * 100)) .. "%"
+	)
+end
+
+
+
+
+
+local function update_game(self, dt)
+	if self.game_over then
+		return
+	end
+
+	self.distance =
+		self.distance + self.speed * dt
+
+	self.score = math.floor(self.distance / 10)
+
+	gui.set_text(
+		self.score_text,
+		tostring(self.score)
+	)
+
+	update_progress(self)
+
+	
+	self.velocity_y =
+		self.velocity_y + self.gravity * dt
+
+	self.player_y =
+		self.player_y + self.velocity_y * dt
+
+	
+	if self.player_y <= self.ground_y + 23 then
+		self.player_y = self.ground_y + 23
+		self.velocity_y = 0
+
+		if not self.grounded then
+			self.rotation =
+				math.floor(self.rotation / 90 + 0.5) * 90
+		end
+
+		self.grounded = true
+	end
+
+	
+	if not self.grounded then
+		self.rotation = self.rotation - 480 * dt
+	end
+
+	local player_pos = vmath.vector3(
+		self.player_x,
+		self.player_y,
+		0
+	)
+
+	gui.set_position(self.player, player_pos)
+	gui.set_position(self.player_inner, player_pos)
+
+	gui.set_euler(
+		self.player,
+		vmath.vector3(0, 0, self.rotation)
+	)
+
+	gui.set_euler(
+		self.player_inner,
+		vmath.vector3(0, 0, self.rotation)
+	)
+
+	
+	self.spawn_timer = self.spawn_timer - dt
+
+	if self.spawn_timer <= 0 then
+		create_spike(self, self.width + 40)
+
+		self.spawn_timer =
+			1.35 + math.random() * 0.55
+	end
+
+	
+	for i = #self.obstacles, 1, -1 do
+		local obstacle = self.obstacles[i]
+		obstacle.x = obstacle.x - self.speed * dt
+
+		local segment_count = #obstacle.nodes
+		local strip_height = obstacle.size / segment_count
+
+		for strip_index, node in ipairs(obstacle.nodes) do
+			gui.set_position(
+				node,
+				vmath.vector3(
+					obstacle.x,
+					self.ground_y + (strip_index - 0.5) * strip_height,
+					0
+				)
+			)
+		end
+
+		local player_half = 22
+		local player_bottom = self.player_y - player_half
+		local player_top = self.player_y + player_half
+		local triangle_bottom = self.ground_y
+		local triangle_top = self.ground_y + obstacle.size
+
+		
+		if player_bottom < triangle_top and player_top > triangle_bottom then
+			local lowest_overlap_y = math.max(player_bottom, triangle_bottom)
+			local height_from_base = lowest_overlap_y - triangle_bottom
+			local triangle_half_width =
+				(obstacle.size * 0.5) *
+			(1 - height_from_base / obstacle.size)
+
+			local horizontal_distance =
+				math.abs(obstacle.x - self.player_x)
+
+			
+			
+			if horizontal_distance < triangle_half_width + player_half then
+				self.game_over = true
+
+				gui.set_text(self.message, "CRASHED!")
+				gui.set_text(
+					self.restart_hint,
+					"TAP OR PRESS SPACE TO RETRY"
+				)
+
+				return
+			end
+		end
+
+		if obstacle.x < -60 then
+			for _, node in ipairs(obstacle.nodes) do
+				gui.delete_node(node)
+			end
+			table.remove(self.obstacles, i)
+		end
+	end
+
+	
+	if self.distance >=
+	LEVELS[self.selected_level].length then
+
+		self.game_over = true
+		self.completed = true
+
+		gui.set_text(
+			self.message,
+			"LEVEL COMPLETE!"
+		)
+
+		gui.set_text(
+			self.restart_hint,
+			"TAP TO PLAY AGAIN"
+		)
+	end
+end
+
+
+
+
+
+local function create_game(self)
+	self.game_nodes = {}
+
+	self.ground_y = self.height * 0.19
+	self.player_x = self.width * 0.23
+
+	
+	add_box(
+		self.game_nodes,
+		self.width / 2,
+		self.height / 2,
+		self.width,
+		self.height,
+		C.bg
+	)
+
+	
+	add_box(
+		self.game_nodes,
+		self.width / 2,
+		self.ground_y / 2,
+		self.width,
+		self.ground_y,
+		C.ground
+	)
+
+	add_box(
+		self.game_nodes,
+		self.width / 2,
+		self.ground_y,
+		self.width,
+		4,
+		C.ground_line
+	)
+
+	
+	self.player = add_box(
+		self.game_nodes,
+		self.player_x,
+		self.ground_y + 23,
+		44, 44,
+		C.cyan
+	)
+
+	self.player_inner = add_box(
+		self.game_nodes,
+		self.player_x,
+		self.ground_y + 23,
+		22, 22,
+		C.white
+	)
+
+	
+	self.level_title = add_text(
+		self.game_nodes,
+		self.width / 2,
+		self.height - 35,
+		"LEVEL",
+		0.8,
+		C.white
+	)
+
+	self.score_text = add_text(
+		self.game_nodes,
+		55,
+		self.height - 35,
+		"0",
+		0.8,
+		C.white
+	)
+
+	self.attempt_text = add_text(
+		self.game_nodes,
+		75,
+		self.height - 60,
+		"ATTEMPT 1",
+		0.55,
+		C.gray
+	)
+
+	
+	self.progress_width = self.width * 0.65
+	self.progress_y = self.height - 75
+
+	self.progress_left =
+		(self.width - self.progress_width) / 2
+
+	add_box(
+		self.game_nodes,
+		self.width / 2,
+		self.progress_y,
+		self.progress_width,
+		7,
+		C.panel_dark
+	)
+
+	self.progress_fill = add_box(
+		self.game_nodes,
+		self.progress_left + 0.5,
+		self.progress_y,
+		1,
+		7,
+		C.yellow
+	)
+
+	self.percent_text = add_text(
+		self.game_nodes,
+		self.width - 55,
+		self.height - 35,
+		"0%",
+		0.8,
+		C.white
+	)
+
+	self.message = add_text(
+		self.game_nodes,
+		self.width / 2,
+		self.height * 0.57,
+		"",
+		1.4,
+		C.white
+	)
+
+	self.restart_hint = add_text(
+		self.game_nodes,
+		self.width / 2,
+		self.height * 0.48,
+		"",
+		0.7,
+		C.yellow
+	)
+end
+
+
+
+
+
+function init(self)
+	msg.post(".", "acquire_input_focus")
+
+	math.randomseed(os.time())
+
+	self.width = gui.get_width()
+	self.height = gui.get_height()
+
+	self.screen = "menu"
+	self.selected_level = 1
+
+	self.gravity = -2100
+	self.speed = 390
+
+	self.obstacles = {}
+
+	
+	self.background = gui.new_box_node(
+		vmath.vector3(
+			self.width / 2,
+			self.height / 2,
+			-1
+		),
+		vmath.vector3(
+			self.width,
+			self.height,
+			0
+		)
+	)
+
+	gui.set_color(self.background, C.bg)
+
+	create_menu(self)
+	create_levels(self)
+	create_game(self)
+
+	refresh_level_display(self)
+
+	show_group(self.menu_nodes, true)
+	show_group(self.level_nodes, false)
+	show_group(self.game_nodes, false)
+end
+
+
+
+
+
+function on_input(self, action_id, action)
+	if action_id ~= hash("jump") or not action.pressed then
+		return
+	end
+
+	local x = action.x
+	local y = action.y
+
+	local has_position =
+		x ~= nil and y ~= nil
+
+	if self.screen == "menu" then
+
+		if has_position then
+			if gui.pick_node(
+				self.play_button, x, y
+			) then
+				set_screen(self, "levels")
+				refresh_level_display(self)
+			end
+		else
+			set_screen(self, "levels")
+			refresh_level_display(self)
+		end
+
+	elseif self.screen == "levels" then
+
+		if has_position then
+
+			if gui.pick_node(
+				self.level_back_button, x, y
+			) then
+				set_screen(self, "menu")
+				return
+			end
+
+			if gui.pick_node(
+				self.level_left_button, x, y
+			) then
+				self.selected_level =
+					((self.selected_level - 2) %
+						#LEVELS) + 1
+
+				refresh_level_display(self)
+				return
+			end
+
+			if gui.pick_node(
+				self.level_right_button, x, y
+			) then
+				self.selected_level =
+					(self.selected_level %
+						#LEVELS) + 1
+
+				refresh_level_display(self)
+				return
+			end
+
+			if gui.pick_node(
+				self.level_play_button, x, y
+			) then
+				start_game(self)
+				return
+			end
+
+		else
+			start_game(self)
+		end
+
+	elseif self.screen == "game" then
+		jump(self)
+	end
+end
+
+
+
+
+
+function update(self, dt)
+	if self.screen == "game" then
+		update_game(self, dt)
+	end
+end@main/main.gui_script" 
